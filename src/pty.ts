@@ -134,6 +134,11 @@ export class PtySession {
             this.running = false;
             if (!this.stopped) this.handlers.onError(error);
         });
+
+        // The PTY is born 0x0, and the terminal only reports a resize when its
+        // grid changes — which, in a pane already at its final size, is never.
+        // The pipe buffers this until the helper is reading.
+        this.resize(rows, cols);
     }
 
     /** Sends input to the shell. No-op once the process is gone. */
