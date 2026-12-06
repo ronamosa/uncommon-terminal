@@ -62,6 +62,15 @@ def _main_unix() -> None:
                 os.close(_fd)
             except OSError:
                 pass
+        # Size the PTY before the shell exists, so it never sees 0x0. The
+        # first resize frame says the same thing, but arrives after exec.
+        try:
+            rows = int(os.environ.get("LINES", "0"))
+            cols = int(os.environ.get("COLUMNS", "0"))
+            if rows > 0 and cols > 0:
+                ioctl(0, TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
+        except (ValueError, OSError, struct.error):
+            pass
         os.execvp(shell, args)
         sys.exit(1)  # unreachable unless execvp fails
 
